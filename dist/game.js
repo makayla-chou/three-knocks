@@ -2,31 +2,11 @@
 (() => {
   const $ = id => document.getElementById(id);
   const scene = $('scene'), dialogue = $('dialogue'), portrait = $('portrait');
-  let index = 0, timer = null, typing = false, currentText = '', soundOn = false;
+  let index = 0, started = false, soundOn = false;
   let audio, rainSource, rainVolume, activeKnocks = [];
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  function finishText() {
-    clearInterval(timer); timer = null; typing = false;
-    $('line').textContent = currentText;
-    portrait.classList.remove('talking');
-    $('next-label').textContent = STORY[index].end ? 'Play again' : 'Continue';
-    $('next').setAttribute('aria-label', STORY[index].end ? 'Play again' : 'Continue dialogue');
-  }
-  function typeText(text) {
-    clearInterval(timer); currentText = text; $('line').textContent = '';
-    if (reduced) return finishText();
-    let position = 0; typing = true; $('next-label').textContent = 'Skip';
-    $('next').setAttribute('aria-label', 'Finish displaying dialogue');
-    if (STORY[index].speaker) portrait.classList.add('talking');
-    timer = setInterval(() => {
-      position += 1; $('line').textContent = text.slice(0, position);
-      if (position >= text.length) finishText();
-    }, 27);
-  }
-  function render({ instant = false, effects = true } = {}) {
+  function render({ effects = true } = {}) {
     const beat = STORY[index], character = CHARACTERS[beat.speaker];
-    clearInterval(timer); portrait.classList.remove('talking');
+    stopKnocks();
     scene.classList.toggle('blackout', beat.scene === 'dark');
     $('dark-status').hidden = beat.scene !== 'dark';
     $('warning').classList.toggle('fade', !beat.alert);
@@ -40,22 +20,43 @@
     $('progress').setAttribute('aria-valuenow', index+1);
     $('progress-fill').style.width = `${(index+1)/STORY.length*100}%`;
     $('back').disabled = index === 0;
-    if (instant) { currentText = beat.text; finishText(); } else typeText(beat.text);
+    $('line').textContent = beat.text;
+    const nextLabel = beat.end ? 'Play again' : 'Continue';
+    $('next-label').textContent = nextLabel;
+    $('next').setAttribute('aria-label', beat.end ? nextLabel : 'Continue dialogue');
     scene.classList.remove('flash');
     if (effects && beat.effect === 'blackout') { void scene.offsetWidth; scene.classList.add('flash'); }
     if (effects && beat.effect === 'knocks' && soundOn) playKnocks();
   }
+  function startStory() {
+    started = true;
+    index = 0;
+    $('title-screen').hidden = true;
+    $('game').classList.remove('is-start');
+    dialogue.hidden = false;
+    render({ effects: false });
+    $('next').focus({ preventScroll: true });
+  }
   function advance() {
-    if (typing) return finishText();
+    if (!started) return startStory();
     index = index === STORY.length - 1 ? 0 : index + 1; render();
   }
-  $('next').addEventListener('click', e => { e.stopPropagation(); advance(); });
-  $('back').addEventListener('click', () => { if(index>0){ index--; render({instant:true,effects:false}); } });
-  $('restart').addEventListener('click', () => { index=0; render({effects:false}); });
+  function goBack() {
+    const backHadFocus = document.activeElement === $('back');
+    if (started && index > 0) { index--; render({ effects: false }); }
+    // The disabled Back button cannot retain keyboard focus on the first beat.
+    if (started && $('back').disabled && backHadFocus) $('next').focus({ preventScroll: true });
+  }
+  $('begin').addEventListener('click', startStory);
+  $('next').addEventListener('click', advance);
+  $('back').addEventListener('click', goBack);
+  $('restart').addEventListener('click', startStory);
   document.addEventListener('keydown', e => {
-    if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.target.tagName==='BUTTON') return;
-    if ([' ','Enter','ArrowRight'].includes(e.key)) {e.preventDefault(); advance();}
-    else if (e.key==='ArrowLeft' && index>0) { e.preventDefault(); index--; render({instant:true,effects:false}); }
+    if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.target.closest('input, textarea, select, [contenteditable]')) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); advance(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); goBack(); }
+    // Let Space and Enter activate a focused button through the browser.
+    else if ([' ', 'Enter'].includes(e.key) && !e.target.closest('button, a')) { e.preventDefault(); advance(); }
   });
 
   // Optional ambient rain: a soft filtered loop synthesized in-browser.
@@ -81,15 +82,22 @@
       activeKnocks.push(osc);osc.onended=()=>{activeKnocks=activeKnocks.filter(x=>x!==osc);};
     }
   }
+  function stopKnocks() {
+    for (const osc of activeKnocks) { try { osc.stop(); } catch {} }
+    activeKnocks = [];
+  }
   $('sound').addEventListener('click', async () => {
+    $('sound').disabled = true;
     try {
       if(!audio) createAudio();
-      if(soundOn){for(const osc of activeKnocks){try{osc.stop();}catch{}} await audio.suspend();soundOn=false;}
+      if(soundOn){stopKnocks(); await audio.suspend();soundOn=false;}
       else {await audio.resume();soundOn=true;}
       $('sound').setAttribute('aria-pressed', String(soundOn));$('sound-label').textContent=soundOn?'Sound on':'Sound off';
+      $('sound').disabled = false;
     }catch{ $('sound-label').textContent='Unavailable'; $('sound').disabled=true; }
   });
   // Preload alternate background and the remaining portraits.
   for(const character of Object.values(CHARACTERS)){const img=new Image();img.src='assets/'+character.sprite;}
-  render();
+  $('progress').setAttribute('aria-valuemax', STORY.length);
+  $('progress-label').textContent = `00 / ${STORY.length}`;
 })();

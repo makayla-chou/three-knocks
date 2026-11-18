@@ -15,17 +15,24 @@
       <div class="toolbar"><button id="sound" class="quiet-button" type="button" aria-pressed="false"><span class="sound-icon" aria-hidden="true">◖))</span><span id="sound-label">Sound off</span></button><button id="restart" class="quiet-button" type="button" title="Restart the scene">↻ <span>Restart</span></button></div>
     </header>
     <div class="chapter-bar"><div><span class="chapter-number">01</span><span class="chapter-label">THE EXPERIENCE</span></div><span class="chapter-date">SEPTEMBER 27, 2024</span></div>
-    <section class="game" id="game" aria-label="Interactive story scene">
+    <section class="game is-start" id="game" aria-label="Interactive story scene">
       <div class="scene" id="scene">
         <img class="room room-light" src="assets/room-light.png" alt="A pixel-art living room with warm lamps, a sofa, and rain outside the window." />
         <img class="room room-dark" src="assets/room-dark.png" alt="" />
         <div class="lightning" aria-hidden="true"></div>
         <div class="location"><span class="location-dot"></span> WESTERN NORTH CAROLINA</div>
-        <div class="warning" id="warning"><span>⚠</span><div><strong>FLASH FLOOD WARNING</strong><small>Shelter in place</small></div></div>
+        <div class="warning fade" id="warning" aria-hidden="true"><span>⚠</span><div><strong>FLASH FLOOD WARNING</strong><small>Shelter in place</small></div></div>
         <div class="dark-status" id="dark-status" hidden>POWER OUT</div>
         <div class="scene-vignette" aria-hidden="true"></div>
       </div>
-      <section class="dialogue" id="dialogue" aria-label="Dialogue">
+      <section class="title-screen" id="title-screen" aria-labelledby="intro-title">
+        <span class="eyebrow">CHAPTER ONE · THE EXPERIENCE</span>
+        <h2 id="intro-title">Three Knocks</h2>
+        <p>A storm outside. Three generations inside.<br />A knock at the door.</p>
+        <button class="next-button" id="begin" type="button">Begin story <span class="arrow" aria-hidden="true">▶</span></button>
+        <small>Read at your own pace. Continue moves the story forward.</small>
+      </section>
+      <section class="dialogue" id="dialogue" aria-label="Dialogue" hidden>
         <div id="portrait-wrap" class="portrait-wrap"><img id="portrait" class="portrait" src="assets/lily.png" alt="Lily" /></div>
         <div class="dialogue-text"><span class="speaker" id="speaker">LILY</span><p id="line"></p></div>
         <button class="next-button" id="next" type="button" aria-label="Continue dialogue"><span id="next-label">Continue</span><span class="arrow" aria-hidden="true">▶</span></button>
@@ -33,13 +40,14 @@
       <div class="screen-reader" id="announcement" aria-live="polite" aria-atomic="true"></div>
     </section>
     <div class="bottom-bar">
-      <button class="back-button" id="back" type="button">← Back</button>
-      <div class="progress-area"><span id="progress-label">01 / 13</span><div id="progress" class="progress" role="progressbar" aria-label="Scene progress" aria-valuemin="1" aria-valuemax="13" aria-valuenow="1"><span id="progress-fill"></span></div></div>
+      <button class="back-button" id="back" type="button" disabled>← Back</button>
+      <div class="progress-area"><span id="progress-label">00 / 13</span><div id="progress" class="progress" role="progressbar" aria-label="Scene progress" aria-valuemin="0" aria-valuemax="13" aria-valuenow="0"><span id="progress-fill"></span></div></div>
       <span class="keyboard-hint">Continue or press <kbd>Space</kbd></span>
     </div>
     <footer><span>ONE FLOOD <span class="separator">·</span> THREE GENERATIONS <span class="separator">·</span> DIFFERENT STORIES</span><span>CHAPTER 1 / PLAYABLE PROTOTYPE</span></footer>
   </main>
   <script src="story.js"></script>
   <script src="game.js"></script>
+  <noscript><p class="no-script">Enable JavaScript to play this interactive story.</p></noscript>
 </body>
 </html>
