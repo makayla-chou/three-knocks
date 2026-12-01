@@ -4,6 +4,10 @@ A small HTML/CSS/JavaScript interactive fiction prototype inspired by Makayla's 
 
 ## Run locally
 
+Play online: https://makayla-chou.github.io/three-knocks/
+
+GitHub Pages automatically publishes `dist/` whenever changes are pushed to `main`.
+
 Open `dist/index.html` in any modern browser, or serve `dist/` with a static web server. No npm packages or framework required.
 
 ## Edit the story
