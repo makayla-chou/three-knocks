@@ -5,9 +5,10 @@
   const SAVE_KEY = 'three-knocks-stakes-v4';
   let index = 0, started = false, state = null, pending = [], soundOn = false;
   let readLog = [], reviewIndex = null, liveBeatId = 0, recordedBeatId = -1;
+  let decisionNotice = null;
   let audio, rainSource, rainVolume, activeKnocks = [];
   function persist() {
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ state, pending, readLog })); }
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ state, pending, readLog, decisionNotice })); }
     catch { $('save-status').textContent = 'Saving is unavailable. Keep this page open to continue.'; }
   }
   function button(label, fn) {
@@ -69,11 +70,15 @@
     const el = button('', () => {
       if (reviewIndex !== null) return;
       const before = [...state.inventory];
+      const item = SURVIVAL.scenes[state.scene].choices?.find(c => c.give)?.give;
       const result = GameEngine.act(state, a.id, SURVIVAL);
       if (!result) return;
       const collected = state.inventory.find(item => !before.includes(item));
       if (collected) feedback('Collected ' + SURVIVAL.items[collected].name);
       else if (before.includes('batteries') && !state.inventory.includes('batteries')) feedback('Batteries replaced.');
+      decisionNotice = collected ? 'Take ' + SURVIVAL.items[collected].name
+        : a.id === 'leave' && item ? 'Leave ' + SURVIVAL.items[item].name
+        : a.physical ? 'Inspect ' + a.label : a.label;
       pending = result; liveBeatId++; persist(); render(); focusNext();
     });
     if (a.physical) el.classList.add('physical-item');
@@ -92,6 +97,8 @@
   function render({ effects = true } = {}) {
     if (reviewIndex !== null) return renderReview();
     $('history-label').hidden = true; $('return-live').hidden = true;
+    $('decision-notice').hidden = !decisionNotice || !state || state.phase === 'ending';
+    $('decision-label').textContent = decisionNotice || '';
     $('choices').replaceChildren();
     $('scene-interactions').replaceChildren();
     $('game').classList.toggle('guided', !!state);
@@ -160,6 +167,7 @@
     if ($('bag-dialog').open) $('bag-dialog').close();
     started = true; state = null; pending = []; index = 0;
     readLog = []; reviewIndex = null; liveBeatId = 0; recordedBeatId = -1;
+    decisionNotice = null;
     try { localStorage.removeItem(SAVE_KEY); } catch {}
     $('title-screen').hidden = true; $('resume').hidden = true;
     $('game').classList.remove('is-start'); dialogue.hidden = false;
@@ -177,6 +185,7 @@
       else { state = GameEngine.create(SURVIVAL); pending = GameEngine.enter(state, STORY_HANDOFF, SURVIVAL); persist(); }
     } else {
       if (!pending.length) return;
+      decisionNotice = null;
       pending.shift(); settle(); persist();
     }
     liveBeatId++; render(); focusNext();
@@ -186,6 +195,7 @@
     $('choices').replaceChildren(); $('scene-interactions').replaceChildren();
     $('bag-toggle').hidden = true; $('history-label').hidden = false;
     $('storm-status').hidden = true;
+    $('decision-notice').hidden = true;
     $('history-label').textContent = 'EARLIER DIALOGUE · READ ONLY';
     $('return-live').hidden = false; $('back').hidden = false; $('back').disabled = reviewIndex === 0;
     const entry = readLog[reviewIndex]; paintDialogue(entry.beat, entry.pets);
@@ -222,6 +232,7 @@
       $('resume').hidden = false;
       $('resume').addEventListener('click', () => {
         state = saved.state; pending = saved.pending; started = true; GameEngine.sync(state);
+        decisionNotice = typeof saved.decisionNotice === 'string' ? saved.decisionNotice : null;
         readLog = Array.isArray(saved.readLog) ? saved.readLog : []; reviewIndex = null;
         liveBeatId = 0; recordedBeatId = readLog.length ? 0 : -1;
         $('title-screen').hidden = true; $('game').classList.remove('is-start'); dialogue.hidden = false;
