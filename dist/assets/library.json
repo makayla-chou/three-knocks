@@ -1,0 +1,134 @@
+{
+  "description": "Three Knocks artwork library. Paths are relative to this folder.",
+  "backgrounds": {
+    "livingLight": {
+      "file": "room-light.png",
+      "label": "Living room — lights on",
+      "status": "available"
+    },
+    "livingDark": {
+      "file": "room-dark.png",
+      "label": "Living room — power out",
+      "status": "available"
+    },
+    "attic": {
+      "file": "attic.png",
+      "label": "Attic",
+      "status": "available",
+      "note": "Used for the optional pre-warning photograph search; refused as a flood shelter."
+    },
+    "bedroom": {
+      "file": "bedroom.png",
+      "label": "Bedroom",
+      "status": "available"
+    },
+    "kitchen": {
+      "file": "kitchen.png",
+      "label": "Kitchen",
+      "status": "available"
+    }
+  },
+  "characters": {
+    "lily": {
+      "file": "lily.png",
+      "label": "Lily",
+      "status": "available"
+    },
+    "mom": {
+      "file": "mom.png",
+      "label": "Mom",
+      "status": "available"
+    },
+    "dad": {
+      "file": "dad.png",
+      "label": "Dad",
+      "status": "available"
+    },
+    "grandma": {
+      "file": "grandma.png",
+      "label": "Grandma",
+      "status": "available"
+    }
+  },
+  "pets": {
+    "dog": {
+      "file": "dog.png",
+      "label": "Dog",
+      "status": "available"
+    },
+    "cat": {
+      "file": "cat.png",
+      "label": "Cat",
+      "status": "available"
+    }
+  },
+  "actionIcons": {
+    "upstairs": {
+      "file": "icons/upstairs.png",
+      "label": "Upstairs",
+      "status": "available"
+    },
+    "uphill_path": {
+      "file": "icons/uphill_path.png",
+      "label": "Uphill path",
+      "status": "available"
+    },
+    "speech_bubble": {
+      "file": "icons/speech_bubble.png",
+      "label": "Speech bubble",
+      "status": "available"
+    },
+    "listen_to_storm": {
+      "file": "icons/listen_to_storm.png",
+      "label": "Listen to storm",
+      "status": "available"
+    },
+    "flashlight": {
+      "file": "icons/flashlight.png",
+      "label": "Flashlight",
+      "status": "available"
+    },
+    "first_aid_kit": {
+      "file": "icons/first_aid_kit.png",
+      "label": "First aid kit",
+      "status": "available"
+    },
+    "explore_rooms": {
+      "file": "icons/explore_rooms.png",
+      "label": "Explore rooms",
+      "status": "available"
+    },
+    "emergency_radio": {
+      "file": "icons/emergency_radio.png",
+      "label": "Emergency radio",
+      "status": "available"
+    },
+    "batteries": {
+      "file": "icons/batteries.png",
+      "label": "Batteries",
+      "status": "available"
+    }
+  },
+  "objectPlaceholders": {
+    "carrier": {
+      "file": "icons/carrier-placeholder.svg",
+      "label": "Carrier — replaceable placeholder",
+      "status": "available"
+    },
+    "trunk": {
+      "file": "icons/trunk-placeholder.svg",
+      "label": "Trunk — replaceable placeholder",
+      "status": "available"
+    },
+    "stuffed": {
+      "file": "icons/stuffed-placeholder.svg",
+      "label": "Stuffed — replaceable placeholder",
+      "status": "available"
+    },
+    "photograph": {
+      "file": "icons/photograph-placeholder.svg",
+      "label": "Photograph — replaceable placeholder",
+      "status": "available"
+    }
+  }
+}

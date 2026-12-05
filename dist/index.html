@@ -12,41 +12,58 @@
   <main class="game-shell">
     <header class="masthead">
       <div class="wordmark"><span class="eyebrow">A CLIMATE FICTION GAME</span><h1>THREE KNOCKS<span>.</span></h1></div>
-      <div class="toolbar"><button id="sound" class="quiet-button" type="button" aria-pressed="false"><span class="sound-icon" aria-hidden="true">◖))</span><span id="sound-label">Sound off</span></button><button id="restart" class="quiet-button" type="button" title="Restart the scene">↻ <span>Restart</span></button></div>
+      <div class="toolbar"><button id="sound" class="quiet-button" type="button" aria-pressed="false"><span class="sound-icon" aria-hidden="true">◖))</span><span id="sound-label">Sound off</span></button><button id="restart" class="quiet-button" type="button" title="Restart the playthrough">↻ <span>Restart</span></button></div>
     </header>
-    <div class="chapter-bar"><div><span class="chapter-number">01</span><span class="chapter-label">THE EXPERIENCE</span></div><span class="chapter-date">SEPTEMBER 27, 2024</span></div>
+    <div class="chapter-bar"><div><span class="chapter-number">01</span><span class="chapter-label">THE THREE KNOCKS</span></div><span class="chapter-date">SEPTEMBER 27, 2024</span></div>
     <section class="game is-start" id="game" aria-label="Interactive story scene">
       <div class="scene" id="scene">
         <img class="room room-light" src="assets/room-light.png" alt="A pixel-art living room with warm lamps, a sofa, and rain outside the window." />
         <img class="room room-dark" src="assets/room-dark.png" alt="" />
+        <img class="room room-location" id="room-location" alt="" hidden />
+        <div id="flashlight-beam" class="flashlight-beam" aria-hidden="true"></div>
+        <div id="scene-interactions" class="scene-interactions" aria-label="People you can talk to"></div>
         <div class="lightning" aria-hidden="true"></div>
-        <div class="location"><span class="location-dot"></span> WESTERN NORTH CAROLINA</div>
-        <div class="warning fade" id="warning" aria-hidden="true"><span>⚠</span><div><strong>FLASH FLOOD WARNING</strong><small>Shelter in place</small></div></div>
+        <div class="location"><span class="location-dot"></span><span id="scene-location">WESTERN NORTH CAROLINA</span></div>
+        <div class="warning fade" id="warning" aria-hidden="true"><span>⚠</span><div><strong>FLASH FLOOD WARNING</strong><small>Rising water · stay informed</small></div></div>
         <div class="dark-status" id="dark-status" hidden>POWER OUT</div>
+        <div class="storm-rain" aria-hidden="true"></div><div class="flood-water" aria-hidden="true"></div>
         <div class="scene-vignette" aria-hidden="true"></div>
       </div>
+      <button id="bag-toggle" class="bag-toggle" type="button" aria-haspopup="dialog" hidden>Your bag · 0 / 3</button>
+      <div id="collection-feedback" class="collection-feedback" role="status"></div>
       <section class="title-screen" id="title-screen" aria-labelledby="intro-title">
-        <span class="eyebrow">CHAPTER ONE · THE EXPERIENCE</span>
+        <span class="eyebrow">CHAPTER ONE · THE THREE KNOCKS</span>
         <h2 id="intro-title">Three Knocks</h2>
         <p>A storm outside. Three generations inside.<br />A knock at the door.</p>
+        <button class="quiet-button" id="resume" type="button" hidden>Resume saved game</button>
         <button class="next-button" id="begin" type="button">Begin story <span class="arrow" aria-hidden="true">▶</span></button>
         <small>Read at your own pace. Continue moves the story forward.</small>
       </section>
       <section class="dialogue" id="dialogue" aria-label="Dialogue" hidden>
-        <div id="portrait-wrap" class="portrait-wrap"><img id="portrait" class="portrait" src="assets/lily.png" alt="Lily" /></div>
-        <div class="dialogue-text"><span class="speaker" id="speaker">LILY</span><p id="line"></p></div>
+        <div id="portrait-wrap" class="portrait-wrap"><img id="portrait" class="portrait" src="assets/lily.png" alt="Lily" /><div id="pet-portraits" class="pet-portraits"></div></div>
+        <div class="dialogue-text"><span id="history-label" class="history-label" hidden></span><span class="speaker" id="speaker">LILY</span><p id="line"></p></div>
         <button class="next-button" id="next" type="button" aria-label="Continue dialogue"><span id="next-label">Continue</span><span class="arrow" aria-hidden="true">▶</span></button>
+        <div id="choices" class="story-choices" aria-label="Your choices"></div>
       </section>
       <div class="screen-reader" id="announcement" aria-live="polite" aria-atomic="true"></div>
     </section>
+    <dialog id="bag-dialog" class="bag-dialog" aria-labelledby="bag-title">
+      <div class="navigation-heading"><h2 id="bag-title">Lily’s bag</h2><button id="close-bag" class="quiet-button" type="button">Close ×</button></div>
+      <p class="bag-help">Three small things. The pet carrier travels with Mom.</p>
+      <div id="inventory" class="bag-items"></div>
+    </dialog>
+    <p id="save-status" class="screen-reader" role="status"></p>
     <div class="bottom-bar">
       <button class="back-button" id="back" type="button" disabled>← Back</button>
-      <div class="progress-area"><span id="progress-label">00 / 13</span><div id="progress" class="progress" role="progressbar" aria-label="Scene progress" aria-valuemin="0" aria-valuemax="13" aria-valuenow="0"><span id="progress-fill"></span></div></div>
+      <button id="return-live" class="back-button" type="button" hidden>Return to current scene</button>
+      <div class="progress-area"><span id="progress-label">00 / 11</span><div id="progress" class="progress" role="progressbar" aria-label="Scene progress" aria-valuemin="0" aria-valuemax="11" aria-valuenow="0"><span id="progress-fill"></span></div></div>
       <span class="keyboard-hint">Continue or press <kbd>Space</kbd></span>
     </div>
-    <footer><span>ONE FLOOD <span class="separator">·</span> THREE GENERATIONS <span class="separator">·</span> DIFFERENT STORIES</span><span>CHAPTER 1 / PLAYABLE PROTOTYPE</span></footer>
+    <footer><span>ONE FLOOD <span class="separator">·</span> THREE GENERATIONS <span class="separator">·</span> DIFFERENT STORIES</span><span>SIX CHAPTERS / NARRATIVE SURVIVAL</span></footer>
   </main>
   <script src="story.js"></script>
+  <script src="survival.js"></script>
+  <script src="engine.js"></script>
   <script src="game.js"></script>
   <noscript><p class="no-script">Enable JavaScript to play this interactive story.</p></noscript>
 </body>
