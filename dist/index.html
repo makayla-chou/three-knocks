@@ -30,6 +30,10 @@
         <div class="scene-vignette" aria-hidden="true"></div>
       </div>
       <button id="bag-toggle" class="bag-toggle" type="button" aria-haspopup="dialog" hidden>Your bag · 0 / 3</button>
+      <aside id="storm-status" class="storm-status" role="status" aria-live="polite" aria-atomic="true" hidden>
+        <span class="storm-mark" aria-hidden="true">≋</span>
+        <div><span class="storm-heading">THE STORM</span><strong id="storm-label"></strong><small>Some choices take time. Reading doesn’t.</small></div>
+      </aside>
       <div id="collection-feedback" class="collection-feedback" role="status"></div>
       <section class="title-screen" id="title-screen" aria-labelledby="intro-title">
         <span class="eyebrow">CHAPTER ONE · THE THREE KNOCKS</span>
@@ -37,7 +41,7 @@
         <p>A storm outside. Three generations inside.<br />A knock at the door.</p>
         <button class="quiet-button" id="resume" type="button" hidden>Resume saved game</button>
         <button class="next-button" id="begin" type="button">Begin story <span class="arrow" aria-hidden="true">▶</span></button>
-        <small>Read at your own pace. Continue moves the story forward.</small>
+        <small>Read at your own pace. Some choices take time.</small>
       </section>
       <section class="dialogue" id="dialogue" aria-label="Dialogue" hidden>
         <div id="portrait-wrap" class="portrait-wrap"><img id="portrait" class="portrait" src="assets/lily.png" alt="Lily" /><div id="pet-portraits" class="pet-portraits"></div></div>
@@ -63,6 +67,7 @@
   </main>
   <script src="story.js"></script>
   <script src="survival.js"></script>
+  <script src="branches.js"></script>
   <script src="engine.js"></script>
   <script src="game.js"></script>
   <noscript><p class="no-script">Enable JavaScript to play this interactive story.</p></noscript>

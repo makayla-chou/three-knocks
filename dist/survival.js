@@ -1,4 +1,4 @@
-/* Room-by-room narrative. Choices, tradeoffs and optional timing live here. */
+/* Base room-by-room narrative. branches.js configures Grandma, the attic exit, and rescue paths. */
 const SURVIVAL = {
   "chapters": [
     "The Three Knocks",
@@ -417,6 +417,10 @@ const SURVIVAL = {
         },
         {
           "text": "The dog trembles and presses himself against the chair."
+        },
+        {
+          "speaker": "Lily",
+          "text": "He won’t come out on his own. I’d have to stay here with him for a while."
         }
       ],
       "choices": [
@@ -434,9 +438,14 @@ const SURVIVAL = {
             {
               "speaker": "Lily",
               "text": "Come on. You can stay with me."
+            },
+            {
+              "text": "Lily sits beside the table through another roll of thunder. Little by little, the dog inches toward her hand. By the time he follows, rain is drumming harder against the glass."
             }
           ],
-          "next": "kitchenWindow"
+          "next": "kitchenWindow",
+          "costKey": "dogRescueCost",
+          "risk": "Stay with him until he follows. Other preparations will have to wait."
         },
         {
           "id": "leaveDog",
@@ -518,7 +527,7 @@ const SURVIVAL = {
             }
           },
           "speaker": "Mom",
-          "text": "Oh, there you are. We were wondering where he’d gone."
+          "text": "Oh, there you are. We were wondering where the dog had gone."
         },
         {
           "when": {
@@ -553,6 +562,10 @@ const SURVIVAL = {
         {
           "speaker": "Mom",
           "text": "Have you checked your bedroom? She usually hides under your bed when it thunders."
+        },
+        {
+          "speaker": "Mom",
+          "text": "Getting her into the carrier could take a while. If you go, leave the other things in your room."
         }
       ],
       "choices": [
@@ -675,7 +688,8 @@ const SURVIVAL = {
           "label": "Try to coax her out",
           "pet": "cat",
           "next": "carrier",
-          "cost": 1
+          "costKey": "catRescueCost",
+          "risk": "She needs time to come out. The water keeps rising while you wait."
         },
         {
           "id": "help",
@@ -697,10 +711,12 @@ const SURVIVAL = {
               "text": "Poor thing. She’s terrified."
             },
             {
-              "text": "Mom helps Lily place the cat inside the carrier."
+              "text": "Mom kneels beside Lily. They wait through the thunder until the cat edges close enough for the carrier. Outside, the rain has grown louder."
             }
           ],
-          "next": "stuffed"
+          "next": "stuffed",
+          "costKey": "catRescueCost",
+          "risk": "She needs time to come out. The water keeps rising while you wait."
         },
         {
           "id": "leaveCat",
@@ -716,7 +732,7 @@ const SURVIVAL = {
           "text": "It’s okay. It’s just me."
         },
         {
-          "text": "After a moment, the cat slowly comes forward."
+          "text": "Lily waits through several rolls of thunder. At last, the cat slowly comes forward. Water is spilling from the gutter now."
         },
         {
           "speaker": "Lily",
@@ -999,7 +1015,95 @@ const SURVIVAL = {
         },
         {
           "speaker": "Mom",
-          "text": "We can help her climb, or keep her here and call for a rescue. Neither is certain."
+          "text": "We can help her climb, or keep her here and call for a rescue. Neither is certain.",
+          "when": {
+            "equipment.phoneReserve": {
+              "eq": true
+            }
+          }
+        },
+        {
+          "when": {
+            "equipment.phoneReserve": {
+              "eq": false
+            }
+          },
+          "speaker": "Mom",
+          "text": "We can help her climb, or move upstairs and signal for help. The phone is dead, so we can’t call."
+        }
+      ],
+      "choices": [
+        {
+          "id": "leave",
+          "label": "Leave with the family now",
+          "next": "escape",
+          "icon": "evacuate",
+          "require": {
+            "routes.uphill": {
+              "eq": "dry"
+            }
+          },
+          "effects": [
+            {
+              "set": "decisions.evacuated",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": "check",
+          "label": "Stay beside Dad as he checks",
+          "next": "knocks",
+          "icon": "talk"
+        }
+      ],
+      "redirect": [
+        {
+          "when": {
+            "equipment.phoneReserve": {
+              "eq": false
+            }
+          },
+          "next": "noPhoneWarning"
+        }
+      ]
+    },
+    "noPhoneWarning": {
+      "location": "living",
+      "chapter": 3,
+      "effects": [
+        {
+          "set": "decisions.danger",
+          "value": true
+        },
+        {
+          "set": "decisions.warningReceived",
+          "value": false
+        },
+        {
+          "set": "decisions.warningSource",
+          "value": "environment"
+        },
+        {
+          "set": "decisions.earlyWarning",
+          "value": false
+        }
+      ],
+      "beats": [
+        {
+          "text": "Another stretch of rain passes while the family prepares. Mom’s phone stays dark. There is no alert to hear."
+        },
+        {
+          "speaker": "Dad",
+          "text": "Water’s reached the porch steps. We need to move now. I’ll check the uphill path from the landing."
+        },
+        {
+          "speaker": "Grandma",
+          "text": "My ankle’s giving out. I can walk, but not quickly up that hill."
+        },
+        {
+          "speaker": "Mom",
+          "text": "The phone is dead. If we can’t get out, we’ll have to signal for help from upstairs."
         }
       ],
       "choices": [
@@ -1050,9 +1154,23 @@ const SURVIVAL = {
           "when": {
             "equipment.flashlightWorking": {
               "ne": true
+            },
+            "equipment.phoneReserve": {
+              "eq": true
             }
           },
           "text": "Mom lights the next few steps with her phone. Dad guides Grandma slowly along the dry path."
+        },
+        {
+          "when": {
+            "equipment.flashlightWorking": {
+              "ne": true
+            },
+            "equipment.phoneReserve": {
+              "eq": false
+            }
+          },
+          "text": "There is no working light to carry. Dad keeps everyone close and guides them slowly along the dry path, watching each step."
         },
         {
           "speaker": "Mom",
@@ -1410,7 +1528,7 @@ const SURVIVAL = {
             }
           },
           "speaker": "Older Lily",
-          "text": "We heard the warning on a little radio before the phone sounded. That voice gave us a chance to leave sooner."
+          "text": "We heard the warning on a little radio. That voice gave us a chance to leave sooner."
         },
         {
           "when": {
@@ -1474,7 +1592,7 @@ const SURVIVAL = {
             }
           },
           "speaker": "Older Lily",
-          "text": "My little stuffed animal stayed in the bedroom. I remember it on the bed as clearly as anything I carried."
+          "text": "My little stuffed animal didn’t make it out with us. I remember it as clearly as anything I carried."
         },
         {
           "when": {
@@ -1487,12 +1605,12 @@ const SURVIVAL = {
         },
         {
           "when": {
-            "equipment.phoneReserve": {
-              "eq": false
+            "decisions.momHelpLight": {
+              "eq": true
             }
           },
           "speaker": "Older Lily",
-          "text": "We used the last of Mom’s phone light looking for the cat. Later, we couldn’t make a call. I had never understood how small a battery could make the world."
+          "text": "We used the last of Mom’s phone light looking for the cat. After that, we had no phone to call for help. I had never understood how small a battery could make the world."
         },
         {
           "when": {
@@ -1506,6 +1624,9 @@ const SURVIVAL = {
         {
           "when": {
             "decisions.bracedGrandma": {
+              "eq": true
+            },
+            "decisions.evacuated": {
               "eq": true
             }
           },
@@ -1523,6 +1644,18 @@ const SURVIVAL = {
           },
           "speaker": "Older Lily",
           "text": "We cleared a place to lift Grandma through the window. A rescue light passed while we did it. Helping her and being seen felt like two things we could not do at once."
+        },
+        {
+          "when": {
+            "decisions.bracedGrandma": {
+              "eq": true
+            },
+            "decisions.evacuated": {
+              "ne": true
+            }
+          },
+          "speaker": "Older Lily",
+          "text": "We took a moment to support Grandma’s ankle. By the time we were ready, we couldn’t take the path. We went upstairs and waited for help."
         },
         {
           "speaker": "Child",
@@ -1809,7 +1942,7 @@ const SURVIVAL = {
               "eq": true
             }
           },
-          "text": "Lily flashes the working light through the window. A rescue light turns toward them immediately."
+          "text": "Lily keeps flashing the working light through the window. After a while, a rescue light turns toward them."
         },
         {
           "text": "The family stays clear of the shifting stairwell. Trained rescuers reach the window and direct everyone to safety."
@@ -1920,8 +2053,8 @@ const SURVIVAL = {
               }
             }
           ],
-          "cost": 2,
-          "risk": "Bring a companion, but risk losing the dry route."
+          "risk": "Bring a companion, but risk losing the dry route.",
+          "costKey": "petRetrievalCost"
         },
         {
           "id": "brace",
@@ -2038,6 +2171,14 @@ const SURVIVAL = {
         {
           "set": "pets.dog.following",
           "value": true
+        },
+        {
+          "set": "decisions.petTrip",
+          "value": true
+        },
+        {
+          "set": "pets.dog.seen",
+          "value": true
         }
       ],
       "beats": [
@@ -2056,6 +2197,14 @@ const SURVIVAL = {
       "effects": [
         {
           "set": "pets.cat.secured",
+          "value": true
+        },
+        {
+          "set": "decisions.petTrip",
+          "value": true
+        },
+        {
+          "set": "pets.cat.seen",
           "value": true
         }
       ],
@@ -2355,7 +2504,21 @@ const SURVIVAL = {
         },
         {
           "speaker": "Mom",
-          "text": "We can help her climb, or keep her here and call for a rescue. Neither is certain."
+          "text": "We can help her climb, or keep her here and call for a rescue. Neither is certain.",
+          "when": {
+            "equipment.phoneReserve": {
+              "eq": true
+            }
+          }
+        },
+        {
+          "when": {
+            "equipment.phoneReserve": {
+              "eq": false
+            }
+          },
+          "speaker": "Mom",
+          "text": "We can help her climb, or move upstairs and signal for help. The phone is dead, so we can’t call."
         }
       ],
       "choices": [
@@ -2778,7 +2941,13 @@ const SURVIVAL = {
     "routeCloses": 9,
     "atticCloses": 6,
     "phoneWarningDelay": 2,
-    "darkSearchCost": 2
+    "darkSearchCost": 2,
+    "dogRescueCost": 3,
+    "catRescueCost": 4,
+    "petRetrievalCost": 3
   }
 };
-if (typeof module !== 'undefined') module.exports = SURVIVAL;
+if (typeof module !== 'undefined') {
+  require('./branches.js')(SURVIVAL);
+  module.exports = SURVIVAL;
+}

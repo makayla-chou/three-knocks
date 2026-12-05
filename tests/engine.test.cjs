@@ -1,24 +1,18 @@
 const assert=require('node:assert/strict');
-const E=require('../dist/engine.js'),D=require('../dist/survival.js');
-function settle(s){for(let i=0;i<40;i++){if(E.advance(s,D)===null)return;}throw Error('Transition loop');}
-function start(){const s=E.create(D);E.enter(s,'blackout',D);return s;}
-function act(s,id){const result=E.act(s,id,D);assert.ok(result,`Unavailable ${s.scene}/${id}`);settle(s);return result;}
-function kitchen(){const s=start();act(s,'mom');act(s,'kitchen');act(s,'drawer');return s;}
-function take(s,item){act(s,item);act(s,'take');}
-function leaveKitchen(s){act(s,'done');act(s,'comfort');act(s,'return');}
-function finish(s){for(let i=0;s.phase!=='ending'&&i<150;i++){const options=E.available(s,D).filter(a=>!a.full);assert.ok(options.length,s.scene);act(s,(options.find(a=>['signal','cloth'].includes(a.id))||options.at(-1)).id);}assert.equal(s.phase,'ending');}
+const { E, D, settle, start, act, kitchen, take, leaveKitchen, finish }=require('./helpers.cjs');
 {
  const s=kitchen();take(s,'flashlight');take(s,'batteries');act(s,'next');take(s,'firstaid');leaveKitchen(s);
  assert.equal(s.turn,0);assert.equal(s.inventory.length,3);act(s,'findCat');assert.equal(s.scene,'lightChoice');assert.equal(s.equipment.flashlightWorking,false);
  act(s,'replace');assert.ok(!s.inventory.includes('batteries'));assert.equal(s.inventory.length,2);assert.equal(s.equipment.flashlightWorking,true);
  act(s,'coax');act(s,'secure');act(s,'takeStuffed');assert.equal(s.pets.cat.secured,true);assert.equal(s.inventory.length,3);assert.equal(s.scene,'photoOffer');
- act(s,'stay');act(s,'leave');assert.equal(s.scene,'injury');act(s,'aid');assert.equal(s.decisions.treated,true);assert.equal(s.scene,'hillArrival');finish(s);assert.equal(E.ending(s).id,'higher');
+ act(s,'stay');act(s,'leave');assert.equal(s.scene,'injury');act(s,'aid');assert.equal(s.decisions.treated,true);assert.equal(s.scene,'shelter');finish(s);assert.equal(E.ending(s).id,'above');
 }
 {
  const s=kitchen();take(s,'flashlight');act(s,'next');leaveKitchen(s);act(s,'findCat');assert.equal(s.scene,'darkSearch');assert.equal(s.equipment.flashlightWorking,false);
- const t=s.turn;act(s,'search');assert.equal(s.turn,t+D.timing.darkSearchCost);act(s,'coax');act(s,'secure');act(s,'leaveStuffed');
+ const t=s.turn;act(s,'search');assert.equal(s.turn,t+D.timing.darkSearchCost);act(s,'leaveCat');act(s,'leaveStuffed');
  act(s,'photo');act(s,'trunk');act(s,'leavePhoto');assert.ok(s.knowledge.includes('photoStory'));assert.ok(s.knowledge.includes('oldLetter'));assert.ok(!s.inventory.includes('photograph'));
- act(s,'investigate');assert.ok(s.knowledge.includes('atticSound'));assert.equal(s.scene,'phoneWarning');act(s,'check');act(s,'time');act(s,'brace');
+ act(s,'investigate');assert.ok(s.knowledge.includes('atticSound'));assert.equal(s.scene,'phoneWarning');act(s,'check');act(s,'time');
+ s.turn=D.timing.routeCloses-1;E.sync(s);act(s,'brace');
  assert.equal(s.scene,'blocked');act(s,'attic');assert.equal(s.scene,'shelter');finish(s);assert.equal(E.ending(s).id,'above');
 }
 {
@@ -33,12 +27,12 @@ function finish(s){for(let i=0;s.phase!=='ending'&&i<150;i++){const options=E.av
 }
 {
  const s=kitchen();act(s,'next');leaveKitchen(s);act(s,'stay');act(s,'photo');act(s,'trunk');act(s,'takePhoto');act(s,'grandma');
- assert.ok(s.knowledge.includes('creekTale'));assert.ok(s.inventory.includes('photograph'));act(s,'leave');act(s,'help');act(s,'together');
+ assert.ok(s.knowledge.includes('creekTale'));assert.ok(s.inventory.includes('photograph'));act(s,'leave');act(s,'help');act(s,'signal');act(s,'together');
  const story=E.act(s,'years',D);assert.ok(story);const legend=E.advance(s,D).map(b=>b.text).join(' ');assert.match(legend,/great-grandmother/);assert.match(legend,/kept the old flood photograph/);
 }
 {
  const s=kitchen();act(s,'next');leaveKitchen(s);act(s,'stay');act(s,'stay');act(s,'check');act(s,'upstairs');
- assert.equal(s.scene,'stayDiscussion');act(s,'leave');assert.equal(s.decisions.evacuated,true);
+ assert.equal(s.scene,'stayDiscussion');act(s,'leave');assert.equal(s.decisions.attemptedEscape,true);assert.ok(!s.decisions.evacuated);
 }
 // Reading and auto transitions never add time, except the configurable later phone warning.
 {
@@ -66,7 +60,7 @@ console.log('Passed: supply tradeoffs, battery consumption, dark searching, radi
  assert.equal(unprepared.equipment.phoneReserve,false);assert.equal(unprepared.equipment.flashlightWorking,false);
  E.enter(prepared,'shelter',D);act(prepared,'signal');assert.equal(prepared.scene,'rescue');
  E.enter(unprepared,'shelter',D);act(unprepared,'signal');assert.equal(unprepared.scene,'unlitRescue');
- act(unprepared,'cloth');assert.equal(unprepared.scene,'clothRescue');act(unprepared,'together');assert.equal(unprepared.family.Grandma.status,'safe');
+ act(unprepared,'cloth');assert.equal(unprepared.scene,'strandedOutcome');act(unprepared,'holdOn');assert.equal(unprepared.family.Grandma.status,'waiting');assert.equal(E.ending(unprepared).id,'stranded');
 }
 // A warning can be acted on; one delay does not force death or require an item.
 {
@@ -87,14 +81,14 @@ console.log('Passed: supply tradeoffs, battery consumption, dark searching, radi
  const s=start();s.equipment.phoneReserve=false;E.enter(s,'shelter',D);act(s,'wait');act(s,'signal');
  assert.equal(s.scene,'unlitRescue');act(s,'wait');assert.equal(s.scene,'fatalRescue');
 }
-console.log('Stakes checks passed: battery/phone tradeoff, slow searching, improvised rescue, recoverable delay, fatal repeated delay, and persistent family loss.');
+console.log('Stakes checks passed: battery/phone tradeoff, slow searching, stranded without a light, recoverable delay, fatal repeated delay, and persistent family loss.');
 
 // Same full story and same final delay: batteries preserve an escape opportunity.
 {
  function path(withBatteries){
   const s=kitchen();take(s,'flashlight');if(withBatteries)take(s,'batteries');act(s,'next');leaveKitchen(s);act(s,'findCat');
   if(withBatteries)act(s,'replace');else act(s,'search');
-  act(s,'coax');act(s,'secure');act(s,'leaveStuffed');act(s,'photo');act(s,'trunk');act(s,'leavePhoto');act(s,'investigate');act(s,'check');act(s,'time');act(s,'brace');return s;
+  act(s,'coax');act(s,'secure');act(s,'leaveStuffed');if(s.scene==='photoOffer')act(s,'stay');act(s,'check');act(s,'time');act(s,'brace');return s;
  }
  const prepared=path(true),unprepared=path(false);
  assert.equal(prepared.scene,'lastChance');assert.equal(prepared.routes.uphill,'dry');
@@ -109,10 +103,54 @@ console.log('Verified matched playthrough: spare batteries preserve the uphill e
  act(prepared,'brace');assert.equal(prepared.turn,2);assert.equal(prepared.decisions.bracedGrandma,true);
  act(prepared,'leave');assert.equal(prepared.scene,'hillArrival');assert.ok(!prepared.decisions.injury);
  const late=start();late.turn=D.timing.routeCloses-1;E.enter(late,'decision',D);act(late,'time');act(late,'brace');assert.equal(late.scene,'blocked');assert.equal(late.routes.uphill,'flooded');
- const pet=start();E.enter(pet,'decision',D);act(pet,'time');act(pet,'pet');assert.equal(pet.pets.dog.following,true);assert.equal(pet.turn,2);assert.equal(pet.scene,'lastChance');
+ const pet=start();E.enter(pet,'decision',D);act(pet,'time');act(pet,'pet');assert.equal(pet.pets.dog.following,true);assert.equal(pet.turn,D.timing.petRetrievalCost);assert.equal(pet.scene,'lastChance');
 }
 {
  const s=start();E.enter(s,'shelter',D);act(s,'wait');assert.equal(s.decisions.preparedWindow,true);assert.equal(s.turn,2);
  const beats=act(s,'signal').map(b=>b.text).join(' ');assert.match(beats,/without jolting/);assert.doesNotMatch(beats,/bruised/);
 }
 console.log('Dilemma checks passed: immediate escape injury, preparation prevents a fall, concrete task costs, route loss, pet recovery, and safer window transfer.');
+
+// Both pets remain possible, but even the fastest early warning cannot buy every preparation.
+function bothPets({radio=true,mom=false,keepsake=false}={}){
+ const s=kitchen();take(s,'flashlight');take(s,'batteries');act(s,'next');if(radio)take(s,'radio');
+ leaveKitchen(s,true);assert.equal(s.turn,D.timing.dogRescueCost);
+ act(s,'findCat');act(s,'replace');act(s,mom?'help':'coax');if(!mom)act(s,'secure');
+ assert.equal(s.turn,D.timing.dogRescueCost+D.timing.catRescueCost);
+ act(s,keepsake?'takeStuffed':'leaveStuffed');return s;
+}
+for(const mom of [false,true]){
+ const s=bothPets({mom});assert.equal(s.scene,'radioWarning');assert.ok(s.pets.dog.following&&s.pets.cat.secured);
+ const immediate=structuredClone(s);act(immediate,'leave');assert.equal(immediate.scene,'injury');finish(immediate);
+ assert.equal(E.ending(immediate).id,'above');assert.ok(immediate.pets.dog.following&&immediate.pets.cat.secured);
+ act(s,'check');act(s,'time');act(s,'brace');assert.equal(s.scene,'blocked');
+ assert.ok(s.decisions.bracedGrandma);assert.equal(s.routes.uphill,'flooded');finish(s);assert.equal(E.ending(s).id,'above');
+}
+{
+ const s=bothPets({radio:false});assert.equal(s.scene,'phoneWarning');assert.equal(s.routes.uphill,'flooded');
+ assert.ok(!E.available(s,D).some(a=>a.id==='leave'));act(s,'check');assert.equal(s.scene,'blocked');finish(s);
+ assert.equal(E.ending(s).id,'above');assert.ok(s.pets.dog.following&&s.pets.cat.secured);
+}
+// Saving the cat later still consumes time and leads straight to the final departure decision.
+{
+ const s=kitchen();act(s,'next');take(s,'radio');leaveKitchen(s,true);act(s,'stay');act(s,'check');act(s,'time');act(s,'pet');
+ assert.ok(s.pets.dog.following&&s.pets.cat.secured);assert.equal(s.scene,'lastChance');
+ assert.equal(s.turn,D.timing.dogRescueCost+D.timing.petRetrievalCost);
+ assert.ok(!E.available(s,D).some(a=>a.id==='brace'));act(s,'leave');assert.equal(s.scene,'injury');
+}
+// Existing v4 saves do not contain the newly introduced timing keys.
+{
+ const s=start();delete s.timing.dogRescueCost;E.enter(s,'dog',D);act(s,'comfort');
+ assert.equal(s.turn,D.timing.dogRescueCost);assert.ok(Number.isFinite(s.turn));
+}
+// The cue reports broad conditions, never a remaining-time or safe-action count.
+{
+ const s=start();assert.equal(E.stormStatus(s).label,'Rain building');
+ const before=JSON.stringify(s);E.stormStatus(s);assert.equal(JSON.stringify(s),before);
+ s.turn=3;E.sync(s);assert.equal(E.stormStatus(s).label,'Water rising');
+ s.turn=6;E.sync(s);assert.equal(E.stormStatus(s).label,'Flood closing in');
+ s.turn=s.timing.routeCloses;E.sync(s);assert.equal(E.stormStatus(s).level,'critical');
+ s.decisions.rescueDelays=1;assert.equal(E.stormStatus(s).label,'The house is shifting');
+ s.chapter=5;assert.equal(E.stormStatus(s),null);
+}
+console.log('Verified storm cues, save compatibility, both cat approaches, both-pet attic refuge, late retrieval, and preparation/escape sacrifices.');

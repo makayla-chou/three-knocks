@@ -20,14 +20,20 @@ const GameEngine = (() => {
     }
   }
   function sync(s) {
-    s.routes = { uphill: s.turn < s.timing.routeCloses ? 'dry' : 'flooded', road: 'flooded' };
-    if (s.chapter >= 4) s.outcome = s.decisions.familyLoss ? 'loss' : s.decisions.evacuated ? 'higher' : 'above';
+    // Spending the last phone charge is permanent, including after a saved game resumes.
+    if (s.decisions.momHelpLight) s.equipment.phoneReserve = false;
+    s.routes = { uphill: s.turn < s.timing.routeCloses ? 'dry' : 'flooded', road: 'flooded',
+      help: s.turn + (s.timing.helpTripCost ?? 3) < s.timing.routeCloses ? 'dry' : 'closed' };
+    if (s.chapter >= 4) s.outcome = ending(s).id;
     s.flood = Math.min(4, Math.max(s.decisions.danger ? 2 : 0, Math.floor(s.turn / 2)));
     if (!s.inventory.includes('flashlight')) s.equipment.flashlightWorking = false;
-    for (const member of Object.values(s.family)) {
+    for (const [name, member] of Object.entries(s.family)) {
       if (member.status === 'deceased') continue;
+      if (s.decisions.seekingHelp && name !== 'Dad') {
+        member.location = 'attic'; member.status = 'waiting'; continue;
+      }
       if (s.chapter >= 4) member.location = s.location;
-      member.status = s.chapter >= 5 ? 'safe' : 'together';
+      member.status = s.decisions.stranded ? 'waiting' : s.chapter >= 5 ? 'safe' : 'together';
     }
   }
   function create(data) {
@@ -47,7 +53,7 @@ const GameEngine = (() => {
     if (node.chapter) s.chapter = node.chapter;
     sync(s);
     if (node.gate && s.turn >= s.timing[node.gate.threshold]) return enter(s, node.gate.next, data, depth + 1);
-    if (node.advanceStorm) s.turn += s.timing[node.advanceStorm];
+    if (node.advanceStorm) s.turn += s.timing[node.advanceStorm] ?? data.timing[node.advanceStorm];
     sync(s);
     const redirect = (node.redirect || []).find(r => matches(s, r.when));
     if (redirect) return enter(s, redirect.next, data, depth + 1);
@@ -68,7 +74,7 @@ const GameEngine = (() => {
     const result = beats(s, a.beats);
     s.history.push({ scene: s.scene, action: a.id, turn: s.turn }); s.done.push(s.scene + ':' + a.id);
     effects(s, a.effects); if (a.give) effects(s, [{ give: a.give }]);
-    s.turn += a.costKey ? s.timing[a.costKey] : a.cost || 0; sync(s);
+    s.turn += a.costKey ? (s.timing[a.costKey] ?? data.timing[a.costKey]) : a.cost || 0; sync(s);
     return result.concat(enter(s, a.next, data));
   }
   function advance(s, data) {
@@ -78,8 +84,18 @@ const GameEngine = (() => {
   function drop(s, item) { s.inventory = s.inventory.filter(i => i !== item); sync(s); }
   function ending(s) {
     if (s.decisions.familyLoss) return { id: 'loss', title: 'One Voice Missing' };
+    if (s.decisions.stranded) return { id: 'stranded', title: 'Still Waiting' };
+    if (s.decisions.gotHelp) return { id: 'help', title: 'Help Brought Home' };
     return s.decisions.evacuated ? { id: 'higher', title: 'Higher Ground' } : { id: 'above', title: 'Above the Water' };
   }
-  return { create, matches, available, act, advance, enter, drop, ending, sync };
+  function stormStatus(s) {
+    if (s.chapter >= 5 || s.decisions.evacuated) return null;
+    if (s.decisions.rescueDelays) return { level: 'critical', label: 'The house is shifting' };
+    if (s.routes.uphill === 'flooded') return { level: 'critical', label: 'Water surrounds the house' };
+    if (s.flood >= 3) return { level: 'high', label: 'Flood closing in' };
+    if (s.flood >= 1) return { level: 'rising', label: 'Water rising' };
+    return { level: 'building', label: 'Rain building' };
+  }
+  return { create, matches, available, act, advance, enter, drop, ending, sync, stormStatus };
 })();
 if (typeof module !== 'undefined') module.exports = GameEngine;

@@ -55,7 +55,7 @@
     const petCue = beat.petCue || (['whimper', 'bark', 'growl'].includes(beat.effect) ? 'dog' : ['scratch', 'meow'].includes(beat.effect) ? 'cat' : null);
     const cues = beat.pets || (petCue ? [petCue] : []);
     for (const pet of ['dog', 'cat']) {
-      const accompanying = state && (pet === 'dog' ? state.pets.dog.following : state.pets.cat.secured || state.pets.cat.comforted);
+      const accompanying = state && (pet === 'dog' ? state.pets.dog.following : !state.decisions.seekingHelp && (state.pets.cat.secured || state.pets.cat.comforted));
       const present = petSnapshot !== null ? petSnapshot.includes(pet) : cues.includes(pet) || beat.speaker === 'Lily' && accompanying;
       if (!present) continue;
       const img = document.createElement('img'); img.src = `assets/${pet}.png`;
@@ -95,6 +95,12 @@
     $('choices').replaceChildren();
     $('scene-interactions').replaceChildren();
     $('game').classList.toggle('guided', !!state);
+    const storm = state ? GameEngine.stormStatus(state) : null;
+    $('storm-status').hidden = !storm;
+    if (storm) {
+      $('storm-status').dataset.level = storm.level;
+      $('storm-label').textContent = storm.label;
+    }
     const chapter = state?.chapter || 1;
     $('scene-location').textContent = state ? SURVIVAL.locations[state.location].name.toUpperCase() : 'WESTERN NORTH CAROLINA';
     document.querySelector('.chapter-number').textContent = String(chapter).padStart(2, '0');
@@ -115,7 +121,7 @@
     scene.classList.add('storm-active'); scene.classList.toggle('storm-ended', state.chapter >= 5);
     scene.classList.toggle('has-flashlight', state.inventory.includes('flashlight') && state.equipment.flashlightWorking && state.chapter < 5);
     scene.classList.toggle('memory-scene', !!SURVIVAL.scenes[state.scene].fade);
-    $('bag-toggle').hidden = state.chapter === 6;
+    $('bag-toggle').hidden = state.chapter === 6 || state.phase === 'ending';
     $('bag-toggle').textContent = 'Your bag · ' + state.inventory.length + ' / 3';
     $('next').hidden = pending.length === 0;
     $('next-label').textContent = 'Continue';
@@ -179,6 +185,7 @@
     stopKnocks();
     $('choices').replaceChildren(); $('scene-interactions').replaceChildren();
     $('bag-toggle').hidden = true; $('history-label').hidden = false;
+    $('storm-status').hidden = true;
     $('history-label').textContent = 'EARLIER DIALOGUE · READ ONLY';
     $('return-live').hidden = false; $('back').hidden = false; $('back').disabled = reviewIndex === 0;
     const entry = readLog[reviewIndex]; paintDialogue(entry.beat, entry.pets);
