@@ -1,5 +1,6 @@
 /* State and conditional scene rules, independent of the browser. */
 const GameEngine = (() => {
+  const BAG_CAPACITY = 2;
   const get = (s, path) => path.split('.').reduce((v, k) => v?.[k], s);
   function matches(s, requirements = {}) {
     return Object.entries(requirements).every(([path, r]) => {
@@ -16,7 +17,7 @@ const GameEngine = (() => {
       if (e.increment) { const keys = e.increment.split('.'), key = keys.pop(); const parent = keys.reduce((v, k) => v[k], s); parent[key] = (parent[key] || 0) + e.value; }
       if (e.add && !s[e.add].includes(e.value)) s[e.add].push(e.value);
       if (e.remove) s.inventory = s.inventory.filter(item => item !== e.remove);
-      if (e.give && !s.inventory.includes(e.give) && s.inventory.length < 3) s.inventory.push(e.give);
+      if (e.give && !s.inventory.includes(e.give) && s.inventory.length < BAG_CAPACITY) s.inventory.push(e.give);
     }
   }
   function sync(s) {
@@ -66,7 +67,7 @@ const GameEngine = (() => {
     return (data.scenes[s.scene].choices || []).filter(a => matches(s, a.require)
       && (!a.requireAny || a.requireAny.some(r => matches(s, r)))
       && (!a.once || !s.done.includes(s.scene + ':' + a.id)))
-      .map(a => ({ ...a, full: !!a.give && !s.inventory.includes(a.give) && s.inventory.length >= 3 }));
+      .map(a => ({ ...a, full: !!a.give && !s.inventory.includes(a.give) && s.inventory.length >= BAG_CAPACITY }));
   }
   function act(s, id, data) {
     const a = available(s, data).find(a => a.id === id);
@@ -96,6 +97,6 @@ const GameEngine = (() => {
     if (s.flood >= 1) return { level: 'rising', label: 'Water rising' };
     return { level: 'building', label: 'Rain building' };
   }
-  return { create, matches, available, act, advance, enter, drop, ending, sync, stormStatus };
+  return { BAG_CAPACITY, create, matches, available, act, advance, enter, drop, ending, sync, stormStatus };
 })();
 if (typeof module !== 'undefined') module.exports = GameEngine;

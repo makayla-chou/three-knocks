@@ -129,7 +129,7 @@
     scene.classList.toggle('has-flashlight', state.inventory.includes('flashlight') && state.equipment.flashlightWorking && state.chapter < 5);
     scene.classList.toggle('memory-scene', !!SURVIVAL.scenes[state.scene].fade);
     $('bag-toggle').hidden = state.chapter === 6 || state.phase === 'ending';
-    $('bag-toggle').textContent = 'Your bag · ' + state.inventory.length + ' / 3';
+    $('bag-toggle').textContent = 'Your bag · ' + state.inventory.length + ' / ' + GameEngine.BAG_CAPACITY;
     $('next').hidden = pending.length === 0;
     $('next-label').textContent = 'Continue';
     document.querySelector('.keyboard-hint').textContent = pending.length ? 'Continue to read' : 'Choose what Lily does';
@@ -215,10 +215,13 @@
   $('next').addEventListener('click', advance); $('back').addEventListener('click', back);
   function renderBag() {
     $('inventory').replaceChildren();
+    const overCapacity = state.inventory.length > GameEngine.BAG_CAPACITY;
+    $('bag-help').textContent = overCapacity ? 'Your saved bag has too many items. Set one down to continue. No time passes.' : 'Two small things. The pet carrier travels with Mom.';
+    $('close-bag').disabled = overCapacity;
     if (!state.inventory.length) $('inventory').textContent = 'Your bag is empty.';
     for (const item of state.inventory) {
       const el = button('Set down ' + SURVIVAL.items[item].name, () => { if (reviewIndex !== null) return; GameEngine.drop(state, item); persist(); renderBag(); render(); });
-      el.disabled = pending.length > 0 || state.chapter >= 4;
+      el.disabled = !overCapacity && (pending.length > 0 || state.chapter >= 4);
       const path = SURVIVAL.ui.icons[item];
       if (path) { const img = document.createElement('img'); img.src = 'assets/' + path; img.alt = ''; el.prepend(img); }
       $('inventory').append(el);
@@ -226,6 +229,9 @@
   }
   $('bag-toggle').addEventListener('click', () => { if (reviewIndex !== null) return; renderBag(); $('bag-dialog').showModal(); });
   $('close-bag').addEventListener('click', () => $('bag-dialog').close());
+  $('help-toggle').addEventListener('click', () => $('help-dialog').showModal());
+  $('close-help').addEventListener('click', () => $('help-dialog').close());
+  $('bag-dialog').addEventListener('cancel', e => { if (state?.inventory.length > GameEngine.BAG_CAPACITY) e.preventDefault(); });
   try {
     const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
     if (saved?.state?.version === 4 && SURVIVAL.scenes[saved.state.scene] && Array.isArray(saved.pending)) {
@@ -243,11 +249,12 @@
           else if (previous) showBeat(previous, false);
         }
         render(); focusNext();
+        if (state.inventory.length > GameEngine.BAG_CAPACITY) { renderBag(); $('bag-dialog').showModal(); }
       });
     }
   } catch {}
   document.addEventListener('keydown', e => {
-    if ($('bag-dialog').open || e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.target.closest('input, textarea, select, [contenteditable], summary')) return;
+    if (document.querySelector('dialog[open]') || e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.target.closest('input, textarea, select, [contenteditable], summary')) return;
     if (e.key === 'ArrowRight') { e.preventDefault(); advance(); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); back(); }
     else if ([' ', 'Enter'].includes(e.key) && !e.target.closest('button, a')) { e.preventDefault(); advance(); }

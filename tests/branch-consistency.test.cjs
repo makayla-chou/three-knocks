@@ -32,6 +32,7 @@ let paths = 0;
 // Play complete paths from supplies through warnings, escape/rescue, and the epilogue.
 for (const light of ['phone', 'failedFlashlight', 'freshBatteries']) {
   for (const radio of [false, true]) for (const dog of [false, true]) for (const cat of ['help', 'coax']) {
+    if (light === 'freshBatteries' && radio) continue; // Three supplies cannot fit into two slots.
     const s = kitchen();
     if (light !== 'phone') take(s, 'flashlight');
     if (light === 'freshBatteries') take(s, 'batteries');
@@ -139,10 +140,11 @@ for (const phone of [false, true]) for (const flashlight of [false, true]) {
 // Pet time can remove the outside-help option on otherwise identical full paths.
 {
   function reachAttic(withPets) {
-    const s = kitchen(); take(s, 'flashlight'); take(s, 'batteries'); act(s, 'next'); take(s, 'radio'); leaveKitchen(s, withPets);
+    const s = kitchen(); take(s, 'flashlight'); if (withPets) take(s, 'batteries'); act(s, 'next'); if (!withPets) take(s, 'radio'); leaveKitchen(s, withPets);
     if (withPets) { act(s, 'findCat'); act(s, 'replace'); act(s, 'help'); act(s, 'leaveStuffed'); }
     else act(s, 'stay');
-    act(s, 'check'); act(s, 'upstairs'); act(s, 'shelter'); return s;
+    if (s.scene === 'photoOffer') act(s, 'stay');
+    act(s, 'check'); if (s.scene === 'blocked') act(s, 'gather'); else { act(s, 'upstairs'); act(s, 'shelter'); } return s;
   }
   const early = reachAttic(false), late = reachAttic(true);
   assert.ok(E.available(early, D).some(a => a.id === 'getHelp'));

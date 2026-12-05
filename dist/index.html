@@ -12,7 +12,7 @@
   <main class="game-shell">
     <header class="masthead">
       <div class="wordmark"><span class="eyebrow">A CLIMATE FICTION GAME</span><h1>THREE KNOCKS<span>.</span></h1></div>
-      <div class="toolbar"><button id="sound" class="quiet-button" type="button" aria-pressed="false"><span class="sound-icon" aria-hidden="true">◖))</span><span id="sound-label">Sound off</span></button><button id="restart" class="quiet-button" type="button" title="Restart the playthrough">↻ <span>Restart</span></button></div>
+      <div class="toolbar"><button id="help-toggle" class="quiet-button help-toggle" type="button" aria-label="Help and controls" aria-haspopup="dialog" aria-controls="help-dialog" title="Help and controls">?</button><button id="sound" class="quiet-button" type="button" aria-pressed="false"><span class="sound-icon" aria-hidden="true">◖))</span><span id="sound-label">Sound off</span></button><button id="restart" class="quiet-button" type="button" title="Restart the playthrough">↻ <span>Restart</span></button></div>
     </header>
     <div class="chapter-bar"><div><span class="chapter-number">01</span><span class="chapter-label">THE THREE KNOCKS</span></div><span class="chapter-date">SEPTEMBER 27, 2024</span></div>
     <section class="game is-start" id="game" aria-label="Interactive story scene">
@@ -29,7 +29,7 @@
         <div class="storm-rain" aria-hidden="true"></div><div class="flood-water" aria-hidden="true"></div>
         <div class="scene-vignette" aria-hidden="true"></div>
       </div>
-      <button id="bag-toggle" class="bag-toggle" type="button" aria-haspopup="dialog" hidden>Your bag · 0 / 3</button>
+      <button id="bag-toggle" class="bag-toggle" type="button" aria-haspopup="dialog" hidden>Your bag · 0 / 2</button>
       <aside id="storm-status" class="storm-status" role="status" aria-live="polite" aria-atomic="true" hidden>
         <span class="storm-mark" aria-hidden="true">≋</span>
         <div><span class="storm-heading">THE STORM</span><strong id="storm-label"></strong><small>Some choices take time. Reading doesn’t.</small></div>
@@ -54,8 +54,22 @@
     </section>
     <dialog id="bag-dialog" class="bag-dialog" aria-labelledby="bag-title">
       <div class="navigation-heading"><h2 id="bag-title">Lily’s bag</h2><button id="close-bag" class="quiet-button" type="button">Close ×</button></div>
-      <p class="bag-help">Three small things. The pet carrier travels with Mom.</p>
+      <p class="bag-help" id="bag-help">Two small things. The pet carrier travels with Mom.</p>
       <div id="inventory" class="bag-items"></div>
+    </dialog>
+    <dialog id="help-dialog" class="bag-dialog help-dialog" aria-labelledby="help-title">
+      <div class="navigation-heading"><h2 id="help-title">How to play</h2><button id="close-help" class="quiet-button" type="button" autofocus>Close ×</button></div>
+      <p>Click or tap Continue to read. Choose a button, person, or object to act.</p>
+      <dl class="controls-list">
+        <dt><kbd>→</kbd></dt><dd>Continue to the next line.</dd>
+        <dt><kbd>←</kbd> or Back</dt><dd>Review earlier dialogue. Your choices stay unchanged.</dd>
+        <dt><kbd>Tab</kbd></dt><dd>Move between buttons.</dd>
+        <dt><kbd>Enter</kbd> / <kbd>Space</kbd></dt><dd>Activate the focused button.</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Close this popup or your bag.</dd>
+      </dl>
+      <p><strong>Your bag:</strong> carry two items. At a live choice, open the bag to set an item down and make room. Items left behind cannot be recovered. Mom carries the cat carrier separately.</p>
+      <p><strong>Take your time reading.</strong> Reading, opening help, and checking your bag do not advance the storm. Some actions do.</p>
+      <p class="help-footnote">Progress saves automatically. Sound is optional. Restart begins a new game.</p>
     </dialog>
     <p id="save-status" class="screen-reader" role="status"></p>
     <div class="bottom-bar">

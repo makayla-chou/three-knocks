@@ -21,7 +21,7 @@ Reading dialogue, reviewing earlier text, and required room changes do not use t
 | Take the first aid kit | Lets Mom treat Grandma’s scraped hand during an unprepared uphill escape. |
 | Skip supplies | Continues to the dog; escape and rescue are still possible. |
 
-The bag holds three items. Setting something down frees space, but the item cannot be recovered. The cat carrier does not use a bag slot.
+The bag holds two items. Setting something down frees space, but the item cannot be recovered. The cat carrier does not use a bag slot. Flashlight + batteries fills the bag, so taking the radio means giving up one of those supplies.
 
 ## 2. The pets and bedroom
 
