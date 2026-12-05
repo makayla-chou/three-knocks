@@ -4,7 +4,7 @@ This describes the game as it currently works. Time costs are game turns, not re
 
 ## Main flow
 
-Opening → blackout → kitchen supplies → dog → cat choice → warning → try the hill, shelter in the attic, or fetch help → ending. Resolved outcomes continue into Lily’s retelling; the stranded outcome ends while the family is still waiting.
+Family music and dancing → worsening rain → knocks and blackout → kitchen supplies → dog → cat choice → warning → try the hill, shelter in the attic, or fetch help → ending. Resolved outcomes continue into Lily’s retelling; the stranded outcome ends while the family is still waiting.
 
 Reading dialogue, reviewing earlier text, and required room changes do not use time. Some optional actions do.
 

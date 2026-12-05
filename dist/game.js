@@ -7,6 +7,21 @@
   let readLog = [], reviewIndex = null, liveBeatId = 0, recordedBeatId = -1;
   let decisionNotice = null;
   let audio, rainSource, rainVolume, activeKnocks = [];
+  const openingMusic = $('opening-music');
+  openingMusic.volume = .35;
+  function syncOpeningMusic() {
+    const familyMoment = started && !state && STORY[index]?.music === 'carolina';
+    if (rainVolume) rainVolume.gain.value = familyMoment ? .025 : .19;
+    if (familyMoment && soundOn && reviewIndex === null) {
+      if (openingMusic.paused) openingMusic.play().catch(error => {
+        if (error.name === 'NotAllowedError') feedback('Turn sound off and on to start the opening music.');
+      });
+    } else {
+      openingMusic.pause();
+      if (!familyMoment) openingMusic.currentTime = 0;
+    }
+  }
+  openingMusic.addEventListener('error', () => feedback('The opening music could not load. You can keep reading.'));
   function persist() {
     try { localStorage.setItem(SAVE_KEY, JSON.stringify({ state, pending, readLog, decisionNotice })); }
     catch { $('save-status').textContent = 'Saving is unavailable. Keep this page open to continue.'; }
@@ -96,6 +111,7 @@
   }
   function render({ effects = true } = {}) {
     if (reviewIndex !== null) return renderReview();
+    syncOpeningMusic();
     $('history-label').hidden = true; $('return-live').hidden = true;
     $('decision-notice').hidden = !decisionNotice || !state || state.phase === 'ending';
     $('decision-label').textContent = decisionNotice || '';
@@ -164,6 +180,7 @@
     }
   }
   function startStory() {
+    openingMusic.pause(); openingMusic.currentTime = 0;
     if ($('bag-dialog').open) $('bag-dialog').close();
     started = true; state = null; pending = []; index = 0;
     readLog = []; reviewIndex = null; liveBeatId = 0; recordedBeatId = -1;
@@ -192,6 +209,7 @@
   }
   function renderReview() {
     stopKnocks();
+    openingMusic.pause();
     $('choices').replaceChildren(); $('scene-interactions').replaceChildren();
     $('bag-toggle').hidden = true; $('history-label').hidden = false;
     $('storm-status').hidden = true;
@@ -306,6 +324,7 @@
       if(soundOn){stopKnocks(); await audio.suspend();soundOn=false;}
       else {await audio.resume();soundOn=true;}
       $('sound').setAttribute('aria-pressed', String(soundOn));$('sound-label').textContent=soundOn?'Sound on':'Sound off';
+      syncOpeningMusic();
       $('sound').disabled = false;
     }catch{ $('sound-label').textContent='Unavailable'; $('sound').disabled=true; }
   });
