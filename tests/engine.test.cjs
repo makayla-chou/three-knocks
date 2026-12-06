@@ -13,7 +13,7 @@ const { E, D, settle, start, act, kitchen, take, leaveKitchen, finish }=require(
  act(s,'photo');act(s,'trunk');act(s,'leavePhoto');assert.ok(s.knowledge.includes('photoStory'));assert.ok(s.knowledge.includes('oldLetter'));assert.ok(!s.inventory.includes('photograph'));
  act(s,'investigate');assert.ok(s.knowledge.includes('atticSound'));assert.equal(s.scene,'phoneWarning');act(s,'check');act(s,'time');
  s.turn=D.timing.routeCloses-1;E.sync(s);act(s,'brace');
- assert.equal(s.scene,'blocked');act(s,'attic');assert.equal(s.scene,'shelter');finish(s);assert.equal(E.ending(s).id,'above');
+ assert.equal(s.scene,'blocked');act(s,'attic');assert.equal(s.scene,'shelter');finish(s);assert.equal(E.ending(s).id,'stranded');
 }
 {
  const s=kitchen();act(s,'next');take(s,'radio');leaveKitchen(s);act(s,'stay');assert.equal(s.scene,'radioWarning');assert.equal(s.turn,0);assert.equal(s.decisions.earlyWarning,true);
@@ -24,6 +24,20 @@ const { E, D, settle, start, act, kitchen, take, leaveKitchen, finish }=require(
  const s=kitchen();take(s,'flashlight');take(s,'batteries');act(s,'next');act(s,'firstaid');
  const before=JSON.stringify(s);assert.equal(E.act(s,'take',D),null);assert.equal(JSON.stringify(s),before);
  E.drop(s,'batteries');act(s,'take');assert.ok(s.inventory.includes('firstaid'));
+}
+// A full bag can exchange either carried item as part of the collection action.
+for (const replaced of ['flashlight', 'batteries']) {
+ const s=kitchen();take(s,'flashlight');take(s,'batteries');act(s,'next');act(s,'firstaid');
+ const before=JSON.stringify(s), turn=s.turn, history=s.history.length;
+ assert.equal(E.act(s,'take',D,'radio'),null);assert.equal(JSON.stringify(s),before);
+ assert.equal(E.act(s,'leave',D,replaced),null);assert.equal(JSON.stringify(s),before);
+ s.equipment.flashlightWorking=true;
+ assert.ok(E.act(s,'take',D,replaced));settle(s);
+ assert.ok(s.inventory.includes('firstaid'));assert.ok(!s.inventory.includes(replaced));
+ assert.equal(s.inventory.length,E.BAG_CAPACITY);assert.equal(s.turn,turn);
+ assert.equal(s.history.length,history+1);
+ assert.equal(s.equipment.flashlightWorking,replaced!=='flashlight');
+ assert.deepEqual(JSON.parse(JSON.stringify(s)),s);
 }
 {
  const s=kitchen();act(s,'next');leaveKitchen(s);act(s,'stay');act(s,'photo');act(s,'trunk');act(s,'takePhoto');act(s,'grandma');

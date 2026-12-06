@@ -50,22 +50,24 @@ for (const light of ['phone', 'failedFlashlight', 'freshBatteries']) {
     assert.equal(s.decisions.warningReceived, radio || s.equipment.phoneReserve);
     if (!radio && !s.equipment.phoneReserve) assert.ok(!warning.some(b => b.alert));
     if (E.available(s, D).some(a => a.id === 'leave')) {
+      const rescueInTime = s.turn + D.timing.hillTripCost + D.timing.rescueSignalCost < D.timing.rescueCloses;
       const escaped = structuredClone(s), beats = choose(escaped, 'leave');
       beats.push(...finish(escaped)); assertPhone(escaped, beats);
-      assert.equal(E.ending(escaped).id, light === 'freshBatteries' ? 'above' : 'stranded'); paths++;
+      assert.equal(E.ending(escaped).id, light === 'freshBatteries' && rescueInTime ? 'above' : 'stranded'); paths++;
     }
     for (const plan of ['signal', 'prepare', 'delayAgain']) {
       const sheltered = structuredClone(s), beats = upstairs(sheltered);
       if (plan !== 'signal') beats.push(...choose(sheltered, 'wait'));
+      const rescueInTime = sheltered.turn + D.timing.rescueSignalCost < D.timing.rescueCloses;
       if (plan === 'delayAgain') {
         beats.push(...choose(sheltered, 'waitAgain')); assert.equal(sheltered.family.Grandma.status, 'deceased');
       } else {
         beats.push(...choose(sheltered, 'signal'));
-        assert.equal(sheltered.scene, light === 'freshBatteries' ? 'rescue' : 'unlitRescue');
+        assert.equal(sheltered.scene, light !== 'freshBatteries' ? 'unlitRescue' : rescueInTime ? 'rescue' : 'strandedOutcome');
         if (sheltered.scene === 'unlitRescue') beats.push(...choose(sheltered, 'cloth'));
       }
       beats.push(...finish(sheltered)); assertPhone(sheltered, beats);
-      assert.equal(E.ending(sheltered).id, plan === 'delayAgain' ? 'loss' : light === 'freshBatteries' ? 'above' : 'stranded'); paths++;
+      assert.equal(E.ending(sheltered).id, plan === 'delayAgain' ? 'loss' : light === 'freshBatteries' && rescueInTime ? 'above' : 'stranded'); paths++;
     }
   }
 }
@@ -91,8 +93,8 @@ for (const phone of [false, true]) for (const flashlight of [false, true]) {
 
 // Supporting Grandma does not invent a climb in the upstairs-rescue epilogue.
 {
-  const s = start(); s.turn = D.timing.routeCloses - 1; E.enter(s, 'decision', D);
-  act(s, 'time'); act(s, 'brace'); act(s, 'gather');
+  const s = start(); E.enter(s, 'decision', D);
+  act(s, 'time'); act(s, 'brace'); act(s, 'stay');
   const beats = finish(s);
   assert.doesNotMatch(text(beats), /It helped her climb/);
   assert.match(text(beats), /We supported Grandma’s ankle, but we never took the hill path/);
@@ -101,7 +103,7 @@ for (const phone of [false, true]) for (const flashlight of [false, true]) {
 {
   const s = start(); E.enter(s, 'decision', D);
   const beats = act(s, 'leave');
-  assert.equal(s.scene, 'injury'); assert.equal(s.turn, D.timing.ankleFailureDelay);
+  assert.equal(s.scene, 'injury'); assert.equal(s.turn, D.timing.hillTripCost);
   assert.ok(s.decisions.attemptedEscape); assert.ok(!s.decisions.evacuated);
   assert.match(text(beats), /can’t carry you up that path fast enough/);
   act(s, 'help'); assert.equal(s.scene, 'shelter'); assert.equal(s.location, 'attic');
@@ -152,11 +154,48 @@ for (const phone of [false, true]) for (const flashlight of [false, true]) {
   act(early, 'getHelp'); act(early, 'guide'); finish(early); assert.equal(E.ending(early).id, 'help');
   act(late, 'signal'); finish(late); assert.equal(E.ending(late).id, 'above');
 }
+// Working equipment cannot bypass the rescue deadline, including after save/resume.
+for (const phone of [false, true]) {
+  const early = start(); early.turn = D.timing.rescueCloses - D.timing.rescueSignalCost - 1;
+  early.equipment.phoneReserve = phone;
+  if (!phone) { early.inventory.push('flashlight'); early.equipment.flashlightWorking = true; }
+  E.enter(early, 'shelter', D);
+  const late = structuredClone(early); late.turn++;
+  act(early, 'signal'); assert.equal(early.scene, 'rescue');
+  const resumed = JSON.parse(JSON.stringify(late)); E.sync(resumed);
+  const beats = act(resumed, 'signal');
+  assert.equal(resumed.scene, 'strandedOutcome'); assert.ok(resumed.decisions.missedRescue);
+  assert.doesNotMatch(text(beats), /helps Grandma across|crew directs the family/);
+  finish(resumed); assert.equal(E.ending(resumed).id, 'stranded');
+}
+// At a late arrival, preparing the roof instead of signaling loses the rescue window.
+{
+  const s = start(); s.turn = 9; E.enter(s, 'shelter', D);
+  const immediate = structuredClone(s); act(immediate, 'signal'); finish(immediate);
+  assert.equal(E.ending(immediate).id, 'above');
+  act(s, 'wait'); act(s, 'signal'); finish(s);
+  assert.equal(E.ending(s).id, 'stranded'); assert.ok(s.decisions.missedRescue);
+}
+// Ankle support alone is insufficient: the dry path must last for the climb.
+for (const departure of [6, 7]) {
+  const s = start(); s.turn = departure; s.decisions.bracedGrandma = true;
+  E.enter(s, 'lastChance', D); act(s, 'leave');
+  assert.equal(s.turn, departure + D.timing.hillTripCost);
+  assert.equal(!!s.decisions.evacuated, departure === 6);
+  assert.equal(s.scene, departure === 6 ? 'hillArrival' : 'blocked');
+  if (departure === 7) { assert.equal(s.location, 'living'); assert.ok(!s.visited.includes('hill')); }
+}
+// Existing saves without the new costs use the current defaults.
+{
+  const s = start(); delete s.timing.rescueSignalCost; delete s.timing.hillTripCost;
+  E.enter(s, 'decision', D); act(s, 'time'); act(s, 'brace'); act(s, 'leave');
+  assert.equal(s.turn, 4); assert.equal(s.scene, 'hillArrival');
+}
 // No flashlight and no phone leave the family waiting, with no invented future rescue.
 {
   const s = start(); s.equipment.phoneReserve = false; E.enter(s, 'shelter', D);
   act(s, 'signal'); const beats = act(s, 'cloth'); assert.equal(s.scene, 'strandedOutcome');
-  assert.ok(beats.some(b => /no rescue crew has found them/.test(b.text)));
+  assert.ok(beats.some(b => /no rescue crew can reach them/.test(b.text)));
   assert.equal(s.family.Grandma.status, 'waiting'); assert.equal(s.location, 'attic');
   act(s, 'holdOn'); assert.equal(E.ending(s).id, 'stranded'); assert.equal(s.chapter, 5);
   assert.ok(!s.visited.includes('shelter')); assert.ok(!s.history.some(h => h.scene === 'legend'));

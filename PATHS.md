@@ -21,7 +21,7 @@ Reading dialogue, reviewing earlier text, and required room changes do not use t
 | Take the first aid kit | Lets Mom treat Grandma’s scraped hand during an unprepared uphill escape. |
 | Skip supplies | Continues to the dog; escape and rescue are still possible. |
 
-The bag holds two items. Setting something down frees space, but the item cannot be recovered. The cat carrier does not use a bag slot. Flashlight + batteries fills the bag, so taking the radio means giving up one of those supplies.
+The bag holds two items. Choosing a new item with a full bag opens a swap menu; closing it keeps the bag unchanged. Replaced or dropped items cannot be recovered. The cat carrier does not use a bag slot. Flashlight + batteries fills the bag, so taking the radio means giving up one of those supplies.
 
 ## 2. The pets and bedroom
 
@@ -71,7 +71,7 @@ The photograph branch is available only while there is still time:
 | Retrieve a missing pet | Costs 3 turns. If still safe, gets the dog first if missing; otherwise the cat. Then choose between attempting the hill and the attic. No second search or ankle preparation follows. |
 | Search too late | Adults refuse. Everyone moves to the attic. |
 
-The hill path closes at 9 turns. Nobody crosses floodwater. Trying to leave does not count as successfully escaping.
+The hill trip costs 2 turns, even if Grandma’s ankle gives way. The family must finish the trip before the path closes at 9 turns; ankle support does not guarantee they still have time. Nobody crosses floodwater. Trying to leave does not count as successfully escaping.
 
 ## 5. From the attic
 
@@ -79,12 +79,14 @@ The hill path closes at 9 turns. Nobody crosses floodwater. Trying to leave does
 | --- | --- |
 | Leave with Dad to get help, while enough time remains | Lily and Dad reach a nearby rescue post. Mom stays with Grandma. They guide a crew back to move Grandma → **Help Brought Home**. |
 | Arrive too late for the help trip | That choice is unavailable. Everyone must stay and try to reach rescuers from the attic. |
-| Stay with Grandma and use a working flashlight | Lily flashes the crew through the gable window. Rescuers use the roof exit → **Above the Water**. |
-| Stay with Grandma with a charged phone | Mom calls for help. The family waits for a crew → **Above the Water**, even without a flashlight. |
+| Stay with Grandma and use a working flashlight | Lily flashes the crew through the gable window. If signaled in time, rescuers use the roof exit → **Above the Water**. |
+| Stay with Grandma with a charged phone | Mom calls for help. If called in time, the family waits for a crew → **Above the Water**, even without a flashlight. |
 | Have neither a working light nor a charged phone | The passing crew misses the house. Lily cannot flash a signal or make a call. |
 | Try the blanket without a light | The dark and rain prevent the crew seeing it in this scenario → **Still Waiting**. |
-| Prepare the roof exit before signaling | Costs 2 turns. Makes Grandma’s transfer easier, but a rescue light passes during the delay. A later signal still needs a working light or phone. |
+| Prepare the roof exit before signaling | Costs 2 turns. Makes Grandma’s transfer easier, but a rescue light passes during the delay. A later signal still needs a working light or phone and must finish before the rescue window closes. |
 | Delay again after the collapse warning | The landing collapses and Grandma dies → **One Voice Missing**. |
+
+Calling or signaling costs 2 turns. It must finish **before turn 12**. At turn 12 or later, the nearby crews have pulled back: even working equipment leads to **Still Waiting**. Arriving at turn 9 and signaling immediately works; preparing the roof exit first misses the window. Dialogue warns late arrivals before that choice. Reading and inventory swaps add no time.
 
 The help trip costs 3 turns and requires **current time + 3 < 9**. The route must stay dry for the round trip. Earlier pet searches, keepsakes, and the failed hill attempt can remove this option.
 
@@ -95,9 +97,9 @@ A phone used up in the bedroom stays dead on every path. A failed flashlight onl
 | Ending | What happened |
 | --- | --- |
 | **Higher Ground** | Grandma’s ankle was supported, and the family escaped along the dry path. |
-| **Above the Water** | The family stayed in the attic and reached rescuers by phone or flashlight. |
+| **Above the Water** | The family stayed in the attic and reached rescuers by phone or flashlight before the rescue window closed. |
 | **Help Brought Home** | Lily and Dad left early enough to bring a crew back for Mom and Grandma. |
-| **Still Waiting** | The family is together but stranded in the attic. No crew has found them. The immediate outcome remains unknown; there is no later retelling claiming they escaped. |
+| **Still Waiting** | The family is together but stranded in the attic. No crew can reach them: their signal failed or they missed the rescue window. The immediate outcome remains unknown; there is no later retelling claiming they escaped. |
 | **One Voice Missing** | Repeated rescue delays led to Grandma’s death in the collapse. |
 
 ## Examples of earlier choices changing the result
@@ -105,6 +107,7 @@ A phone used up in the bedroom stays dead on every path. A failed flashlight onl
 - **Skip pet searches → go directly to the attic → fetch help:** enough time remains to bring a crew back.
 - **Save both pets → go to the attic with a working light:** too late to fetch help, but Lily can signal the crew.
 - **Use up Mom’s phone → keep a failed flashlight → reach the attic late:** no call, no light signal, and no help trip. The blanket attempt leaves the family waiting.
+- **Save both pets → reach the attic late → prepare the roof exit before signaling:** working equipment cannot recover the missed rescue window.
 - **Prepare Grandma’s ankle → leave early:** the family can reach higher ground together.
 - **Attempt the hill without preparation → Grandma’s ankle fails:** the plan changes to the attic, with less time left.
 

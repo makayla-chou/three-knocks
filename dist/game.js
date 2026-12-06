@@ -6,6 +6,7 @@
   let index = 0, started = false, state = null, pending = [], soundOn = false;
   let readLog = [], reviewIndex = null, liveBeatId = 0, recordedBeatId = -1;
   let decisionNotice = null;
+  let bagSwap = null;
   let audio, rainSource, rainVolume, activeKnocks = [];
   const openingMusic = $('opening-music');
   openingMusic.volume = .35;
@@ -82,12 +83,18 @@
   }
   function iconFor(a) { return a.icon ? SURVIVAL.ui.icons[a.icon] : a.pet ? `${a.pet}.png` : a.object ? `icons/${a.object}-placeholder.svg` : null; }
   function choice(a) {
-    const el = button('', () => {
+    const select = (replaceItem = null) => {
       if (reviewIndex !== null) return;
+      if (a.full && replaceItem === null) {
+        bagSwap = { action: a, select };
+        renderBag(); $('bag-dialog').showModal();
+        return;
+      }
       const before = [...state.inventory];
       const item = SURVIVAL.scenes[state.scene].choices?.find(c => c.give)?.give;
-      const result = GameEngine.act(state, a.id, SURVIVAL);
+      const result = GameEngine.act(state, a.id, SURVIVAL, replaceItem);
       if (!result) return;
+      if (replaceItem !== null) $('bag-dialog').close();
       const collected = state.inventory.find(item => !before.includes(item));
       if (collected) feedback('Collected ' + SURVIVAL.items[collected].name);
       else if (before.includes('batteries') && !state.inventory.includes('batteries')) feedback('Batteries replaced.');
@@ -95,18 +102,18 @@
         : a.id === 'leave' && item ? 'Leave ' + SURVIVAL.items[item].name
         : a.physical ? 'Inspect ' + a.label : a.label;
       pending = result; liveBeatId++; persist(); render(); focusNext();
-    });
+    };
+    const el = button('', () => select());
     if (a.physical) el.classList.add('physical-item');
     const icon = iconFor(a);
     if (icon) { const img = document.createElement('img'); img.src = 'assets/' + icon; img.alt = ''; el.append(img); el.classList.add('object-choice'); }
-    const label = document.createElement('span'); label.textContent = a.label + (a.full ? ' · Bag full' : ''); el.append(label);
+    const label = document.createElement('span'); label.textContent = a.label + (a.full ? ' · Swap item' : ''); el.append(label);
     if (a.risk) {
       const risk = document.createElement('small'); risk.className = 'choice-risk'; risk.textContent = a.risk;
       risk.id = `risk-${state.scene}-${a.id}`; label.append(risk);
       el.setAttribute('aria-label', a.label); el.setAttribute('aria-describedby', risk.id);
     }
-    el.disabled = a.full;
-    if (a.full) el.title = 'Open your bag to set something down, or leave this item.';
+    if (a.full) { el.title = 'Choose an item in your bag to replace.'; el.setAttribute('aria-haspopup', 'dialog'); }
     return el;
   }
   function render({ effects = true } = {}) {
@@ -180,6 +187,7 @@
     }
   }
   function startStory() {
+    bagSwap = null;
     openingMusic.pause(); openingMusic.currentTime = 0;
     if ($('bag-dialog').open) $('bag-dialog').close();
     started = true; state = null; pending = []; index = 0;
@@ -234,18 +242,25 @@
   function renderBag() {
     $('inventory').replaceChildren();
     const overCapacity = state.inventory.length > GameEngine.BAG_CAPACITY;
-    $('bag-help').textContent = overCapacity ? 'Your saved bag has too many items. Set one down to continue. No time passes.' : 'Two small things. The pet carrier travels with Mom.';
+    $('bag-help').textContent = overCapacity ? 'Your saved bag has too many items. Set one down to continue. No time passes.'
+      : bagSwap ? 'Make room for ' + SURVIVAL.items[bagSwap.action.give].name + '. Choose what to replace. The replaced item is left behind and cannot be recovered. Close to keep your bag unchanged.'
+      : 'Carry two items. To switch one out, choose a new item in the scene, then pick what to replace. The pet carrier travels with Mom.';
     $('close-bag').disabled = overCapacity;
     if (!state.inventory.length) $('inventory').textContent = 'Your bag is empty.';
     for (const item of state.inventory) {
-      const el = button('Set down ' + SURVIVAL.items[item].name, () => { if (reviewIndex !== null) return; GameEngine.drop(state, item); persist(); renderBag(); render(); });
-      el.disabled = !overCapacity && (pending.length > 0 || state.chapter >= 4);
+      const el = button((bagSwap ? 'Replace ' : 'Set down ') + SURVIVAL.items[item].name, () => {
+        if (reviewIndex !== null) return;
+        if (bagSwap) { bagSwap.select(item); return; }
+        GameEngine.drop(state, item); persist(); renderBag(); render();
+      });
+      el.disabled = !bagSwap && !overCapacity && (pending.length > 0 || state.chapter >= 4);
       const path = SURVIVAL.ui.icons[item];
       if (path) { const img = document.createElement('img'); img.src = 'assets/' + path; img.alt = ''; el.prepend(img); }
       $('inventory').append(el);
     }
   }
-  $('bag-toggle').addEventListener('click', () => { if (reviewIndex !== null) return; renderBag(); $('bag-dialog').showModal(); });
+  $('bag-toggle').addEventListener('click', () => { if (reviewIndex !== null) return; bagSwap = null; renderBag(); $('bag-dialog').showModal(); });
+  $('bag-dialog').addEventListener('close', () => { bagSwap = null; });
   $('close-bag').addEventListener('click', () => $('bag-dialog').close());
   $('help-toggle').addEventListener('click', () => $('help-dialog').showModal());
   $('close-help').addEventListener('click', () => $('help-dialog').close());

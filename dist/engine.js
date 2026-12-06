@@ -69,9 +69,13 @@ const GameEngine = (() => {
       && (!a.once || !s.done.includes(s.scene + ':' + a.id)))
       .map(a => ({ ...a, full: !!a.give && !s.inventory.includes(a.give) && s.inventory.length >= BAG_CAPACITY }));
   }
-  function act(s, id, data) {
+  function act(s, id, data, replaceItem = null) {
     const a = available(s, data).find(a => a.id === id);
-    if (!a || a.full) return null;
+    if (!a) return null;
+    if (replaceItem !== null) {
+      if (!a.full || !s.inventory.includes(replaceItem) || s.inventory.length !== BAG_CAPACITY) return null;
+      drop(s, replaceItem);
+    } else if (a.full) return null;
     const result = beats(s, a.beats);
     s.history.push({ scene: s.scene, action: a.id, turn: s.turn }); s.done.push(s.scene + ':' + a.id);
     effects(s, a.effects); if (a.give) effects(s, [{ give: a.give }]);
