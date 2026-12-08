@@ -3,6 +3,48 @@
   const $ = id => document.getElementById(id);
   const scene = $('scene'), dialogue = $('dialogue'), portrait = $('portrait');
   const SAVE_KEY = 'three-knocks-stakes-v4';
+  const ENDINGS_KEY = 'three-knocks-endings-v1';
+  const endings = [
+    { id: 'higher', title: 'Higher Ground' },
+    { id: 'above', title: 'Above the Water' },
+    { id: 'help', title: 'Help Brought Home' },
+    { id: 'stranded', title: 'Still Waiting' },
+    { id: 'loss', title: 'One Voice Missing' }
+  ];
+  let discovered = new Set();
+  try {
+    const saved = JSON.parse(localStorage.getItem(ENDINGS_KEY));
+    if (Array.isArray(saved)) discovered = new Set(saved.filter(id => endings.some(ending => ending.id === id)));
+  } catch {}
+  function renderEndings() {
+    $('ending-count').textContent = `Endings discovered · ${discovered.size} / ${endings.length}`;
+    $('ending-marks').replaceChildren();
+    $('ending-list').replaceChildren();
+    for (const [index, ending] of endings.entries()) {
+      const found = discovered.has(ending.id);
+      const mark = document.createElement('span');
+      mark.textContent = found ? '✓' : '·';
+      mark.className = found ? 'is-discovered' : '';
+      $('ending-marks').append(mark);
+      const row = document.createElement('li');
+      row.className = found ? 'is-discovered' : '';
+      row.textContent = found ? `✓ ${ending.title}` : `□ Ending ${index + 1} · Undiscovered`;
+      $('ending-list').append(row);
+    }
+  }
+  function recordEnding() {
+    if (state?.phase !== 'ending' || pending.length) return;
+    const ending = GameEngine.ending(state);
+    if (discovered.has(ending.id)) return;
+    discovered.add(ending.id);
+    let saved = true;
+    try { localStorage.setItem(ENDINGS_KEY, JSON.stringify([...discovered])); }
+    catch { saved = false; }
+    renderEndings();
+    $('ending-announcement').textContent = `Ending discovered: ${ending.title}. ${discovered.size} of ${endings.length} endings discovered.`
+      + (saved ? '' : ' Saving is unavailable; this checklist will last while the page is open.');
+  }
+  renderEndings();
   let index = 0, started = false, state = null, pending = [], soundOn = false;
   let readLog = [], reviewIndex = null, liveBeatId = 0, recordedBeatId = -1;
   let decisionNotice = null;
@@ -118,6 +160,7 @@
   }
   function render({ effects = true } = {}) {
     if (reviewIndex !== null) return renderReview();
+    recordEnding();
     syncOpeningMusic();
     $('history-label').hidden = true; $('return-live').hidden = true;
     $('decision-notice').hidden = !decisionNotice || !state || state.phase === 'ending';
