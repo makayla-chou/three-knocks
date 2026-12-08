@@ -609,7 +609,7 @@ const SURVIVAL = {
         },
         {
           "speaker": "Mom",
-          "text": "My phone is almost flat. If we use its light, we might not be able to call anyone later."
+          "text": "My phone is almost dead. If we use its light, we might not be able to call anyone later."
         },
         {
           "text": "Searching by touch will take longer. Lily can hear water rattling in the gutter."
